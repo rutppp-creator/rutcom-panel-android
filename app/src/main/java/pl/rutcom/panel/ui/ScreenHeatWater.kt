@@ -96,7 +96,7 @@ fun ScreenHeat(c: PanelClient) {
 @Composable
 private fun Tank(percent: Double?, color: Color) {
     Box(
-        Modifier.width(54.dp).height(150.dp).clip(RoundedCornerShape(10.dp))
+        Modifier.width(44.dp).height(140.dp).clip(RoundedCornerShape(10.dp))
             .background(C.tankBg).border(3.dp, C.tankBorder, RoundedCornerShape(10.dp)).padding(5.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
@@ -109,12 +109,12 @@ private fun Tank(percent: Double?, color: Color) {
 fun ScreenWater(c: PanelClient) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         listOf(Triple("Czysta", E.FRESH, C.water), Triple("Szara", E.GREY, C.brown)).forEach { (name, key, col) ->
-            Card(Modifier.weight(1f)) {
+            Card(Modifier.weight(1f), pad = PaddingValues(horizontal = 10.dp, vertical = 12.dp)) {
                 Row {
                     Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) { Mdi(I.WATER, col, 18.sp); Text(" $name", color = C.label, fontSize = 14.sp) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Mdi(I.WATER, col, 16.sp); Text(" $name", color = C.label, fontSize = 14.sp, maxLines = 1, softWrap = false) }
                         Spacer(Modifier.height(20.dp))
-                        Text(c.num(key)?.let { "${it.toInt()}%" } ?: "—", color = C.text, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                        Text(c.num(key)?.let { "${it.toInt()}%" } ?: "—", color = C.text, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                     Tank(c.num(key), col)
                 }

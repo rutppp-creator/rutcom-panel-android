@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -119,6 +120,7 @@ fun Btn(text: String, modifier: Modifier = Modifier, selected: Boolean = false, 
     Row(
         modifier
             .height(height)
+            .padding(horizontal = 0.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) C.blue else bg)
             .alpha(if (enabled) 1f else 0.45f)
@@ -127,7 +129,7 @@ fun Btn(text: String, modifier: Modifier = Modifier, selected: Boolean = false, 
         horizontalArrangement = Arrangement.Center
     ) {
         if (icon != null) { Mdi(icon, iconColor, 20.sp); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = if (selected) C.bg else C.text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(text, color = if (selected) C.bg else C.text, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip)
     }
 }
 
@@ -158,7 +160,7 @@ fun HoldBtn(text: String, bg: Color, modifier: Modifier = Modifier, icon: Int? =
 @Composable
 fun PmBtn(sign: String, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
-        Modifier.size(42.dp).clip(RoundedCornerShape(10.dp)).background(C.btn)
+        Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(C.btn)
             .alpha(if (enabled) 1f else 0.45f).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Text(sign, color = C.text, fontSize = 24.sp) }
@@ -180,7 +182,7 @@ val MODES = listOf("Włącz", "Wyłącz", "Termostat")
 @Composable
 fun ModeButtons(c: PanelClient, selectName: String, enabled: Boolean = true) {
     val cur = c.text("select/$selectName")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         MODES.forEach { m ->
             Btn(m, Modifier.weight(1f), selected = cur == m, enabled = enabled) { c.select(selectName, m) }
         }
@@ -203,10 +205,10 @@ private fun ThresholdCol(c: PanelClient, name: String, label: String, color: Col
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, color = C.grey, fontSize = 13.sp)
         Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             PmBtn("−", enabled && v != null) { v?.let { c.number(name, it - step) } }
-            Text(fmt(v, decimals, unit), color = color, fontWeight = FontWeight.Bold, fontSize = 18.sp,
-                textAlign = TextAlign.Center, modifier = Modifier.width(78.dp))
+            Text(fmt(v, decimals, unit), color = color, fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
             PmBtn("+", enabled && v != null) { v?.let { c.number(name, it + step) } }
         }
     }

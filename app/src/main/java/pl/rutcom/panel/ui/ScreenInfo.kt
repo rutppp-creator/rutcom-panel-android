@@ -92,10 +92,9 @@ fun ScreenInfo(c: PanelClient) {
 private fun TempRow(icon: Int, color: Color, name: String, v: Double?) {
     Card(pad = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Mdi(icon, color, 30.sp, Modifier.width(42.dp))
-            Text(name, color = C.label, fontSize = 18.sp)
-            Spacer(Modifier.weight(1f))
-            Text(fmt(v, 1, "°C"), color = C.text, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+            Mdi(icon, color, 28.sp, Modifier.width(38.dp))
+            Text(name, color = C.label, fontSize = 17.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+            Text(fmt(v, 1, "°C"), color = C.text, fontSize = 32.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
     }
 }

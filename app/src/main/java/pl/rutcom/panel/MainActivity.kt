@@ -58,7 +58,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         conn = Connection(applicationContext, lifecycleScope)
-        setContent { App(conn, ::askVpn, ::scanQr) }
+        setContent {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, 1f)) {
+                App(conn, ::askVpn, ::scanQr)
+            }
+        }
     }
 
     override fun onStart() { super.onStart(); conn.start() }
