@@ -75,7 +75,7 @@ object I {
     const val SPEED = 0xF04C5; const val ALT = 0xF084F; const val COMPASS = 0xF0188; const val SAT = 0xF0471
     const val BRIGHT = 0xF00DF; const val TIMER = 0xF051B; const val RESTART = 0xF0709; const val QR = 0xF0432
     const val VPN = 0xF0582; const val WIFI = 0xF05A9; const val NO_LINK = 0xF0B5A; const val KEY = 0xF0306
-    const val CLOSE = 0xF0156
+    const val CLOSE = 0xF0156; const val POWER_OFF = 0xF0425
 }
 
 fun cp(code: Int) = String(Character.toChars(code))

@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val d = androidx.compose.ui.platform.LocalDensity.current
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, 1f)) {
-                App(conn, ::askVpn, ::scanQr)
+                App(conn, ::askVpn, ::scanQr, ::exitApp)
             }
         }
     }
@@ -71,6 +71,12 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         conn.stop(tunnelDown = conn.prefs.tunnelDownOnClose)
+    }
+
+    /** Zamknięcie aplikacji: rozłącza panel i tunel WireGuard, usuwa z ostatnich aplikacji. */
+    private fun exitApp() {
+        conn.stop(tunnelDown = true)
+        finishAndRemoveTask()
     }
 
     private fun askVpn() { conn.ensureVpnIntent()?.let { vpnPermission.launch(it) } ?: conn.vpnPermissionGranted() }
@@ -87,10 +93,10 @@ private val TABS = listOf(
 )
 
 @Composable
-fun App(conn: Connection, askVpn: () -> Unit, scanQr: () -> Unit) {
+fun App(conn: Connection, askVpn: () -> Unit, scanQr: () -> Unit, exit: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().background(C.bg).systemBarsPadding()) {
-        Header(conn)
+        Header(conn, exit)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val showLost = !conn.connected && tab != 6
             if (showLost) {
@@ -118,7 +124,8 @@ fun App(conn: Connection, askVpn: () -> Unit, scanQr: () -> Unit) {
 }
 
 @Composable
-private fun Header(conn: Connection) {
+private fun Header(conn: Connection, exit: () -> Unit) {
+    var confirmExit by remember { mutableStateOf(false) }
     var now by remember { mutableStateOf(Date()) }
     LaunchedEffect(Unit) { while (true) { now = Date(); delay(1000) } }
     Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -135,6 +142,22 @@ private fun Header(conn: Connection) {
         Row(Modifier.clip(RoundedCornerShape(14.dp)).background(bg).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Mdi(icon, fg, 16.sp); Spacer(Modifier.width(6.dp))
             Text(label, color = fg, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(19.dp)).background(C.btn).clickable { confirmExit = true },
+            contentAlignment = Alignment.Center) { Mdi(I.POWER_OFF, C.red, 22.sp) }
+    }
+    if (confirmExit) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { confirmExit = false }) {
+            Card {
+                Text("Zamknąć aplikację?", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Połączenie z panelem i tunel WireGuard zostaną rozłączone.", color = C.grey, fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Btn("Anuluj", Modifier.weight(1f)) { confirmExit = false }
+                    Btn("Zamknij", Modifier.weight(1f), bg = Color(0xFF8E2C2C)) { confirmExit = false; exit() }
+                }
+            }
         }
     }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 6.dp)) {
@@ -153,15 +176,14 @@ private fun Header(conn: Connection) {
 
 @Composable
 private fun TabBar(sel: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(104.dp).background(C.tabBg)) {
+    Row(Modifier.fillMaxWidth().height(84.dp).background(C.tabBg)) {
         TABS.forEachIndexed { i, t ->
             val on = i == sel
             val col = if (on) C.blue else C.grey
             Box(Modifier.weight(1f).fillMaxHeight().clickable { onSelect(i) }) {
                 if (on) Box(Modifier.align(Alignment.TopCenter).padding(horizontal = 6.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(C.blue))
-                Column(Modifier.fillMaxSize().padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Mdi(t.icon, col, 44.sp)
-                    Text(t.label, color = col, fontSize = 14.sp, maxLines = 1, softWrap = false)
                 }
             }
         }
