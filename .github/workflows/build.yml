@@ -1,0 +1,48 @@
+name: Budowanie APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Klucz do podpisu (stały, żeby aktualizacje instalowały się bez odinstalowania)
+        env:
+          KS_B64: ${{ secrets.RUTCOM_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/rutcom.jks"; echo "RUTCOM_KEYSTORE=$RUNNER_TEMP/rutcom.jks" >> "$GITHUB_ENV"; fi
+      - name: Budowanie
+        env:
+          TZ: Europe/Warsaw
+          RUTCOM_KEYSTORE_PASSWORD: ${{ secrets.RUTCOM_KEYSTORE_PASSWORD }}
+          RUTCOM_KEY_ALIAS: ${{ secrets.RUTCOM_KEY_ALIAS }}
+          RUTCOM_KEY_PASSWORD: ${{ secrets.RUTCOM_KEY_PASSWORD }}
+        run: |
+          V=$(date +%y%m%d.%H%M)
+          export RUTCOM_VERSION=$V
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          mkdir -p out && cp app/build/outputs/apk/release/*.apk "out/RUTCOM-Panel-$V.apk"
+          echo "VER=$V" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RUTCOM-Panel-${{ env.VER }}
+          path: out/*.apk
+      - name: Wydanie (plik APK do pobrania na telefon)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VER }}
+          name: RUTCOM Panel ${{ env.VER }}
+          files: out/*.apk
