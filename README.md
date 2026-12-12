@@ -13,3 +13,5 @@ Każdy push na `main` buduje APK (GitHub Actions). Plik jest w zakładce **Relea
 ## WireGuard
 Telefon to osobny peer na serwerze (np. `10.10.10.3/32`). Klucze wpisuje się w aplikacji (Ustawienia → Edytuj klucze → Nowe klucze telefonu)
 albo importuje z kodu QR. **Klucze nie trafiają do repozytorium.**
+
+APK jest podpisany stałym kluczem RUTCOM (sekrety Actions), więc nowe wersje instalują się na starą.
