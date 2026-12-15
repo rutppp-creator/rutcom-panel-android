@@ -34,13 +34,13 @@ class Prefs(ctx: Context) {
         fun template(privateKey: String = ""): String = """
             [Interface]
             PrivateKey = $privateKey
-            Address = 10.10.10.3/32
+            Address = 10.10.10.5/32
 
             [Peer]
-            PublicKey =
+            PublicKey = MP4BXvQmPIbwpcOvifTo8EvNjzQbZtry0EhYjjes0DY=
             PresharedKey =
             Endpoint = vpn.cuw.bobowa.pl:51820
-            AllowedIPs = 10.10.10.0/24, 192.168.0.0/24
+            AllowedIPs = 10.10.10.0/24
             PersistentKeepalive = 25
         """.trimIndent()
     }
