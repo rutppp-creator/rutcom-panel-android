@@ -192,7 +192,9 @@ object E {
     const val WEB_LINK = "binary_sensor/Webasto przewód danych"
 
     // Woda
-    const val DRAIN = "Spust szarej wody"
+    const val DRAIN = "Spust szarej wody"                      // switch: on = otwarty
+    const val DRAIN_STATE = "text_sensor/Spust - stan"
+    const val WATER_LINK = "binary_sensor/Woda - połączenie"
 
     // Zasilanie (stacja Tallpower przez C3)
     const val TP_LINK = "text_sensor/Stacja - połączenie"
@@ -213,14 +215,14 @@ object E {
     const val TP_CELL_DIFF = "sensor/Różnica ogniw"
     const val TP_BAT_TEMP = "text_sensor/Bateria - temperatura"
     const val TP_CELLS_RANGE = "text_sensor/Ogniwa w przedziale"
-    const val TP_GUARD = "text_sensor/Strażnik ładowania"
-    const val TP_THRESH = "text_sensor/Progi strażnika"
+    const val TP_LOCK = "text_sensor/Blokada ładowania"        // nieznana / brak danych / zablokowane / odblokowane
+    const val TP_LOCK_THR = "text_sensor/Progi blokady"
     const val TP_230 = "binary_sensor/230 V podłączone"
     const val TP_INV = "binary_sensor/Przetwornica AC"
     const val TP_MPPT = "binary_sensor/MPPT ładuje"
-    const val TP_SUP_AC = "Nadzór AC"
-    const val TP_SUP_MPPT = "Nadzór MPPT"
-    const val TP_DC_FORCE = "DC 12 V - wymuszaj"
+    const val TP_THR_ON = "Blokuj ładowanie od SOC"            // number
+    const val TP_THR_OFF = "Odblokuj ładowanie poniżej SOC"    // number
+    const val TP_UNLOCK = "Zdejmij blokadę ładowania"          // button
     fun cell(i: Int) = "sensor/Ogniwo $i"
 
     // Ustawienia
@@ -233,4 +235,5 @@ object E {
     const val WIFI_EN = "Wi-Fi włączone"
     const val VPN_EN = "VPN włączony"
     const val RESTART = "Restart sterownika"
+    const val FW = "text_sensor/Wersja firmware"
 }

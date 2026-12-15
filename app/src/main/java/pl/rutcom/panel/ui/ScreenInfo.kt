@@ -26,23 +26,25 @@ fun ScreenInfo(c: PanelClient) {
     // Bateria (stacja Tallpower)
     val linkOk = c.text(E.TP_LINK)?.let { !it.contains("brak", true) } ?: false
     Card {
-        Title(I.POWER, if (linkOk) C.green else C.dim, "Bateria") {
-            Mdi(if (linkOk) I.LINK else I.LINK_OFF, if (linkOk) C.green else C.red, 18.sp)
-            Spacer(Modifier.width(4.dp))
-            Text(if (linkOk) c.num(E.TP_RSSI)?.let { "${it.toInt()} dBm" } ?: "" else "brak połączenia", color = C.grey, fontSize = 13.sp)
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Mdi(I.BATT_PLUS, C.green, 22.sp)
+                    Text("  Stan baterii", color = C.label, fontSize = 16.sp)
+                }
+                if (linkOk) Text(c.num(E.TP_RSSI)?.let { "${it.toInt()} dBm" } ?: "", color = C.grey, fontSize = 13.sp)
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    Dot(C.dim, 8.dp); Text(" brak łącza", color = C.grey, fontSize = 13.sp)
+                }
+            }
+            if (!linkOk) Mdi(I.LINK_OFF, C.grey, 20.sp, Modifier.align(Alignment.TopEnd))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(c.num(E.TP_SOC)?.let { "${it.toInt()}%" } ?: "—", color = C.text, fontSize = 56.sp, fontWeight = FontWeight.Bold)
+            Text(if (linkOk) c.num(E.TP_SOC)?.let { "${it.toInt()}%" } ?: "—" else "--", color = C.text, fontSize = 56.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Mdi(I.ARROW_DOWN, C.blue, 18.sp)
-                    Text(" ${c.num(E.TP_IN)?.toInt() ?: "—"} W", color = C.blue, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Mdi(I.ARROW_UP, C.red, 18.sp)
-                    Text(" ${c.num(E.TP_OUT)?.toInt() ?: "—"} W", color = C.red, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                }
+                Text(watts(if (linkOk) c.num(E.TP_IN) else null), color = C.blue, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text(watts(if (linkOk) c.num(E.TP_OUT) else null), color = C.red, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -79,12 +81,18 @@ fun ScreenInfo(c: PanelClient) {
             Text("  Webasto ", color = C.text, fontSize = 17.sp)
             if (wMount) Mdi(I.MOUNTAIN, C.blue, 16.sp)
             Spacer(Modifier.weight(1f))
-            Dot(wColor); Spacer(Modifier.width(6.dp))
-            Text(wState ?: "—", color = wColor, fontSize = 16.sp)
-            if (wState == "załączone" || wState == "rozruch") c.num("number/" + E.WEB_LEVEL)?.let { Text("  moc ${it.toInt()}", color = C.text, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            if (c.bool(E.WEB_LINK) == false) {
+                Dot(C.dim); Spacer(Modifier.width(6.dp))
+                Text("brak sygnału", color = C.grey, fontSize = 16.sp)
+                Spacer(Modifier.width(6.dp)); Mdi(I.LINK_OFF, C.grey, 16.sp)
+            } else {
+                Dot(wColor); Spacer(Modifier.width(6.dp))
+                Text(wState ?: "—", color = wColor, fontSize = 16.sp)
+                if (wState == "załączone" || wState == "rozruch") c.num("number/" + E.WEB_LEVEL)?.let { Text("  moc ${it.toInt()}", color = C.text, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+            }
         }
         Divider()
-        StatusRow(I.BOILER, C.red, "Bojler", c.text("select/" + E.BOIL_MODE)?.lowercase(), C.orange, workDot = if (c.bool(E.BOIL_RUN) == true) C.red else C.dim)
+        StatusRow(I.BOILER, C.red, "Bojler", c.text("select/" + E.BOIL_MODE)?.lowercase(), C.orange, workDot = if (c.bool(E.BOIL_RUN) == true) C.red else C.dim, masculine = true)
     }
 }
 
@@ -100,17 +108,21 @@ private fun TempRow(icon: Int, color: Color, name: String, v: Double?) {
 }
 
 @Composable
-private fun StatusRow(icon: Int, iconColor: Color, name: String, mode: String?, modeColor: Color, workDot: Color) {
+private fun StatusRow(icon: Int, iconColor: Color, name: String, mode: String?, modeColor: Color, workDot: Color, masculine: Boolean = false) {
     Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Mdi(icon, iconColor, 24.sp)
         Text("  $name", color = C.text, fontSize = 17.sp)
         Spacer(Modifier.weight(1f))
         val mc = when (mode) { "wyłącz", null -> C.dim; "włącz" -> C.red; else -> modeColor }
         Dot(mc); Spacer(Modifier.width(6.dp))
-        Text(when (mode) { "wyłącz" -> "wyłączone"; "włącz" -> "załączone"; null -> "—"; else -> mode }, color = mc, fontSize = 16.sp)
+        val e = if (masculine) "y" else "e"
+        Text(when (mode) { "wyłącz" -> "wyłączon$e"; "włącz" -> "załączon$e"; null -> "—"; else -> mode }, color = mc, fontSize = 16.sp)
         Spacer(Modifier.width(10.dp)); Dot(workDot)
     }
 }
+
+/** Moc jak na panelu: 4 cyfry z zerami ("0035 W"), bez danych "---- W". */
+private fun watts(v: Double?) = if (v == null) "---- W" else String.format(Locale.US, "%04d W", v.toInt().coerceIn(0, 9999))
 
 fun gpsShort(c: PanelClient): String {
     val lat = c.num(E.GPS_LAT); val lon = c.num(E.GPS_LON)

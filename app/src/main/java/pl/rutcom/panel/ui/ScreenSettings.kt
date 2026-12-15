@@ -100,7 +100,7 @@ fun ScreenSettings(conn: Connection, onScanQr: () -> Unit) {
             Btn("Edytuj klucze", Modifier.weight(1f), icon = I.KEY) { editOpen = true }
         }
     }
-    Text("RUTCOM Panel · wersja ${BuildConfig.VERSION_NAME}", color = C.grey, fontSize = 12.sp,
+    Text("RUTCOM Panel · wersja ${BuildConfig.VERSION_NAME}" + (c.text(E.FW)?.let { " · panel $it" } ?: ""), color = C.grey, fontSize = 12.sp,
         modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
 
     if (editOpen) WgEditDialog(conn) { editOpen = false }

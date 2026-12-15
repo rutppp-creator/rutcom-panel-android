@@ -76,6 +76,7 @@ object I {
     const val BRIGHT = 0xF00DF; const val TIMER = 0xF051B; const val RESTART = 0xF0709; const val QR = 0xF0432
     const val VPN = 0xF0582; const val WIFI = 0xF05A9; const val NO_LINK = 0xF0B5A; const val KEY = 0xF0306
     const val CLOSE = 0xF0156; const val POWER_OFF = 0xF0425
+    const val LOCK = 0xF033E; const val LOCK_OPEN = 0xF0FC6; const val BATT_PLUS = 0xF010C
 }
 
 fun cp(code: Int) = String(Character.toChars(code))
@@ -167,11 +168,11 @@ fun PmBtn(sign: String, enabled: Boolean = true, onClick: () -> Unit) {
 }
 
 @Composable
-fun Toggle(checked: Boolean?, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+fun Toggle(checked: Boolean?, enabled: Boolean = true, checkedColor: Color = C.blue, onChange: (Boolean) -> Unit) {
     Switch(
         checked = checked == true, onCheckedChange = onChange, enabled = enabled && checked != null,
         colors = SwitchDefaults.colors(
-            checkedThumbColor = Color.White, checkedTrackColor = C.blue, checkedBorderColor = C.blue,
+            checkedThumbColor = Color.White, checkedTrackColor = checkedColor, checkedBorderColor = checkedColor,
             uncheckedThumbColor = Color.White, uncheckedTrackColor = C.track, uncheckedBorderColor = C.track
         )
     )
@@ -190,11 +191,12 @@ fun ModeButtons(c: PanelClient, selectName: String, enabled: Boolean = true) {
 }
 
 @Composable
-fun Thresholds(c: PanelClient, onName: String, offName: String, unit: String = "°C", decimals: Int = 1, enabled: Boolean = true) {
+fun Thresholds(c: PanelClient, onName: String, offName: String, unit: String = "°C", decimals: Int = 1, enabled: Boolean = true,
+               onLabel: String = "Załącz poniżej", offLabel: String = "Wyłącz powyżej") {
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        ThresholdCol(c, onName, "Załącz poniżej", C.blue, unit, decimals, enabled, Modifier.weight(1f))
+        ThresholdCol(c, onName, onLabel, C.blue, unit, decimals, enabled, Modifier.weight(1f))
         Box(Modifier.width(1.dp).height(60.dp).background(C.border))
-        ThresholdCol(c, offName, "Wyłącz powyżej", C.orange, unit, decimals, enabled, Modifier.weight(1f))
+        ThresholdCol(c, offName, offLabel, C.orange, unit, decimals, enabled, Modifier.weight(1f))
     }
 }
 

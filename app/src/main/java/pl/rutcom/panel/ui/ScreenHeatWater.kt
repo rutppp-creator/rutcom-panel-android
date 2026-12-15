@@ -8,7 +8,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -105,32 +110,75 @@ private fun Tank(percent: Double?, color: Color) {
     }
 }
 
+private const val TANK_LITERS = 100.0   // jak w panelu (fresh/grey_tank_liters)
+private val YELLOW_TXT = Color(0xFFFFD400)
+
+/** Kolorowy opis stanu spustu – te same kolory co pod przełącznikiem na panelu. */
+private fun drainText(state: String): AnnotatedString = buildAnnotatedString {
+    fun part(t: String) {
+        val col = when {
+            t.contains("otwarty") -> C.red
+            t.contains("zamknięty") -> C.green
+            else -> YELLOW_TXT
+        }
+        withStyle(SpanStyle(color = col)) { append(t) }
+    }
+    if (state.startsWith("Tryb ręczny")) {
+        withStyle(SpanStyle(color = YELLOW_TXT)) { append("Tryb ręczny") }
+        val rest = state.removePrefix("Tryb ręczny")
+        if (rest.isNotBlank()) { withStyle(SpanStyle(color = C.grey)) { append(" · ") }; part(rest.trimStart(' ', '·')) }
+    } else part(state)
+}
+
 @Composable
 fun ScreenWater(c: PanelClient) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Moduł wody (ESP32-C3 przez ESP-NOW); stara wersja panelu bez tej encji = traktuj jak połączony
+    val link = c.bool(E.WATER_LINK) != false
+    if (!link) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF3A3200)).padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Mdi(I.LINK_OFF, YELLOW_TXT, 15.sp)
+                Text(" Moduł wody: brak połączenia", color = YELLOW_TXT, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.alpha(if (link) 1f else 0.4f)) {
         listOf(Triple("Czysta", E.FRESH, C.water), Triple("Szara", E.GREY, C.brown)).forEach { (name, key, col) ->
+            val pct = if (link) c.num(key) else null
             Card(Modifier.weight(1f), pad = PaddingValues(horizontal = 10.dp, vertical = 12.dp)) {
                 Row {
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) { Mdi(I.WATER, col, 16.sp); Text(" $name", color = C.label, fontSize = 14.sp, maxLines = 1, softWrap = false) }
                         Spacer(Modifier.height(20.dp))
-                        Text(c.num(key)?.let { "${it.toInt()}%" } ?: "—", color = C.text, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text(pct?.let { "${it.toInt()}%" } ?: "--%", color = C.text, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        if (pct != null) Text("ok. ${(pct * TANK_LITERS / 100.0).toInt()} l", color = C.grey, fontSize = 13.sp)
                     }
-                    Tank(c.num(key), col)
+                    Tank(pct, col)
                 }
             }
         }
     }
-    val drain = c.bool("switch/" + E.DRAIN)
+    // Spust: jak na panelu – suwak w prawo (włączony) = ZAMKNIĘTY; encja "Spust szarej wody": on = otwarty
+    val open = c.bool("switch/" + E.DRAIN)
+    val state = c.text(E.DRAIN_STATE)
+    val manual = state?.startsWith("Tryb ręczny") == true
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Mdi(I.VALVE, C.brown, 28.sp)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("Spust szarej wody", color = C.text, fontSize = 17.sp)
-                Text(when (drain) { true -> "Zawór otwarty"; false -> "Zawór zamknięty"; null -> "—" }, color = C.grey, fontSize = 13.sp)
+                when {
+                    !link -> Text("zablokowany", color = C.grey, fontSize = 13.sp)
+                    state != null -> Text(drainText(state), fontSize = 13.sp)
+                    else -> Text(when (open) { true -> "Zawór otwarty"; false -> "Zawór zamknięty"; null -> "—" },
+                        color = when (open) { true -> C.red; false -> C.green; null -> C.grey }, fontSize = 13.sp)
+                }
             }
-            Toggle(drain) { c.switch(E.DRAIN, it) }
+            Toggle(open?.let { !it }, enabled = link && !manual, checkedColor = C.brown) { closed -> c.switch(E.DRAIN, !closed) }
         }
     }
     Card {
@@ -148,7 +196,7 @@ fun ScreenWater(c: PanelClient) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Mdi(I.BOILER, C.red, 22.sp)
             Text("  Bojler  ", color = C.label, fontSize = 16.sp)
-            Dot(bCol, 8.dp); Text(" $bTxt", color = C.grey, fontSize = 13.sp)
+            Dot(bCol, 8.dp); Text(" " + bTxt.replace("wyłączone", "wyłączony").replace("załączone", "załączony"), color = C.grey, fontSize = 13.sp)
             Spacer(Modifier.weight(1f))
             Mdi(I.FIRE, if (c.bool(E.BOIL_RUN) == true) C.red else C.tankBorder, 22.sp)
         }
