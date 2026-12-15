@@ -42,7 +42,7 @@ fun ScreenHeat(c: PanelClient) {
     }
     Card(pad = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
         ModeButtons(c, E.HEAT_MODE)
-        Thresholds(c, E.HEAT_ON, E.HEAT_OFF)
+        Thresholds(c, E.HEAT_ON, E.HEAT_OFF, decimals = 0)
     }
 
     // Webasto (nagrzewnica diesel na przewodzie danych)
@@ -94,7 +94,7 @@ fun ScreenHeat(c: PanelClient) {
     }
     Card(pad = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
         ModeButtons(c, E.WEB_MODE, enabled = wLink)
-        Thresholds(c, E.WEB_ON, E.WEB_OFF, enabled = wLink)
+        Thresholds(c, E.WEB_ON, E.WEB_OFF, decimals = 0, enabled = wLink)
     }
 }
 

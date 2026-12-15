@@ -76,11 +76,13 @@ fun ScreenLevel(c: PanelClient) {
     if (dims) DimsDialog(c) { dims = false }
 }
 
-private fun liftColor(v: Double?) = if (v == null) C.dim else if (v < 0.5) C.green else C.amber
+/** Podkładka w pełnych cm; pomarańczowy dopiero, gdy trzeba podłożyć ponad 1 cm. */
+private fun liftCm(v: Double?): Long? = v?.let { Math.round(it) }
+private fun liftColor(v: Double?) = liftCm(v).let { if (it == null) C.dim else if (abs(it) > 1) C.orange else C.green }
 
 @Composable
 private fun Lift(side: String, v: Double?) {
-    Text("$side ${fmt(v, 1, " cm")}", color = liftColor(v), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+    Text("$side ${liftCm(v)?.let { "$it cm" } ?: "—"}", color = liftColor(v), fontWeight = FontWeight.Bold, fontSize = 17.sp)
 }
 
 @Composable

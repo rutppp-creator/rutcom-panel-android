@@ -203,6 +203,7 @@ object E {
     // Zasilanie (stacja Tallpower przez C3)
     const val TP_LINK = "text_sensor/Stacja - połączenie"
     const val TP_RSSI = "sensor/Stacja - sygnał łącza"
+    const val TP_CH = "sensor/Stacja - kanał łącza"     // od wersji panelu z tą encją
     const val TP_SOC = "sensor/Naładowanie"
     const val TP_ETA = "text_sensor/Czas do pełna / rozładowania"
     const val TP_IN = "sensor/Moc wejścia"

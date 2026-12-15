@@ -135,6 +135,8 @@ fun ScreenPower(c: PanelClient) {
             Spacer(Modifier.height(4.dp))
             Text(if (link) c.num(E.TP_RSSI)?.let { "${it.toInt()} dBm" } ?: "—" else "brak", color = if (link) C.green else C.red,
                 fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            val ch = if (link) c.num(E.TP_CH)?.toInt() else null
+            if (ch != null) Text("kanał $ch", color = C.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(if (link) "stacja połączona" else "brak połączenia", color = C.grey, fontSize = 13.sp)
         }
     }

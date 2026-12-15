@@ -37,7 +37,7 @@ fun ScreenInfo(c: PanelClient) {
                     Dot(C.dim, 8.dp); Text(" brak łącza", color = C.grey, fontSize = 13.sp)
                 }
             }
-            if (!linkOk) Mdi(I.LINK_OFF, C.grey, 20.sp, Modifier.align(Alignment.TopEnd))
+            Mdi(if (linkOk) I.LINK else I.LINK_OFF, if (linkOk) C.green else C.grey, 20.sp, Modifier.align(Alignment.TopEnd))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (linkOk) c.num(E.TP_SOC)?.let { "${it.toInt()}%" } ?: "—" else "--", color = C.text, fontSize = 56.sp, fontWeight = FontWeight.Bold)
