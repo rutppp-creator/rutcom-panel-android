@@ -74,6 +74,57 @@ class Connection(private val ctx: Context, private val scope: CoroutineScope) {
     var tunnelError by mutableStateOf<String?>(null); private set
     var retryInSec by mutableStateOf(0); private set
 
+    // Adres panelu w Wi-Fi kampera: odczytywany z panelu (też przez VPN) albo znajdowany w sieci telefonu
+    val finder = PanelFinder(ctx)
+    var localAddr by mutableStateOf(prefs.localUrl); private set
+    var localSource by mutableStateOf(prefs.localSource); private set
+    var searching by mutableStateOf(false); private set
+    var searchResult by mutableStateOf<String?>(null); private set
+    private var lastScanKey: String? = null
+    private var lastScanMs = 0L
+
+    init {
+        client.onState = { key, j -> if (key == E.IP) learnIp(j.optString("state", j.optString("value", ""))) }
+    }
+
+    private fun setLocal(url: String, source: String) {
+        prefs.localUrl = url; prefs.localSource = source
+        scope.launch(Dispatchers.Main) { localAddr = url; localSource = source }
+    }
+
+    /** Panel podał swój adres w sieci Wi-Fi: zapamiętaj (ma pierwszeństwo przed znalezionym w sieci). */
+    private fun learnIp(raw: String) {
+        val ip = raw.trim()
+        if (!Regex("^\\d{1,3}(\\.\\d{1,3}){3}$").matches(ip) || ip == "0.0.0.0" || ip.startsWith("10.10.10.")) return
+        val url = "http://$ip"
+        if (url != prefs.localUrl || prefs.localSource != "panel") setLocal(url, "panel")
+    }
+
+    /** Ustawienia ręczne (okno adresów). */
+    fun setManualUrls(local: String, vpn: String) {
+        if (local != prefs.localUrl) setLocal(local, "reczny")
+        prefs.vpnUrl = vpn
+        reconfigure()
+    }
+
+    /** Przycisk "Szukaj panelu w Wi-Fi". */
+    fun searchNow() {
+        if (searching) return
+        scope.launch {
+            searching = true; searchResult = null
+            val key = finder.subnetKey()
+            val url = if (key == null) null else finder.find()
+            searching = false
+            lastScanKey = key; lastScanMs = System.currentTimeMillis()
+            searchResult = when {
+                key == null -> "telefon nie jest w sieci Wi-Fi"
+                url == null -> "nie znaleziono panelu w sieci $key.x"
+                else -> "znaleziono: ${url.removePrefix("http://")}"
+            }
+            if (url != null) { setLocal(url, "siec"); retryNow() }
+        }
+    }
+
     private var loop: Job? = null
     @Volatile private var lost = CompletableDeferred<Unit>()
 
@@ -125,6 +176,22 @@ class Connection(private val ctx: Context, private val scope: CoroutineScope) {
             if (open(prefs.localUrl, 2500)) {
                 withContext(Dispatchers.IO) { if (wg.isUp) wg.down() }
                 link = Link.LOCAL; detail = "lokalnie"; return true
+            }
+            // Pod zapamiętanym adresem nie ma panelu: poszukaj go w sieci Wi-Fi telefonu (raz na sieć, potem co 2 min)
+            val key = finder.subnetKey()
+            if (key != null && (key != lastScanKey || System.currentTimeMillis() - lastScanMs > 120_000)) {
+                detail = "szukam panelu w Wi-Fi…"
+                searching = true
+                val url = finder.find()
+                searching = false
+                lastScanKey = key; lastScanMs = System.currentTimeMillis()
+                if (url != null) {
+                    if (url != prefs.localUrl) setLocal(url, "siec")
+                    if (open(url, 2500)) {
+                        withContext(Dispatchers.IO) { if (wg.isUp) wg.down() }
+                        link = Link.LOCAL; detail = "lokalnie"; return true
+                    }
+                }
             }
         }
         if (mode == ConnMode.LOCAL) return false

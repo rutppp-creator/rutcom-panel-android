@@ -35,6 +35,9 @@ class PanelClient(private val scope: CoroutineScope) {
     private var source: EventSource? = null
     @Volatile var lastEventMs: Long = 0; private set
 
+    /** Wywoływane przy każdym stanie encji (wątek sieciowy). */
+    @Volatile var onState: ((String, JSONObject) -> Unit)? = null
+
     interface Listener {
         fun onOpen()
         fun onFailure(t: Throwable?)
@@ -78,6 +81,7 @@ class PanelClient(private val scope: CoroutineScope) {
             j.has("name") && id.contains('-') -> id.substringBefore('-') + "/" + j.optString("name")
             else -> id
         }
+        onState?.invoke(key, j)
         scope.launch(Dispatchers.Main) { states[key] = j }
     }
 
@@ -236,4 +240,5 @@ object E {
     const val VPN_EN = "VPN włączony"
     const val RESTART = "Restart sterownika"
     const val FW = "text_sensor/Wersja firmware"
+    const val IP = "text_sensor/Adres IP"          // adres panelu w sieci Wi-Fi kampera
 }

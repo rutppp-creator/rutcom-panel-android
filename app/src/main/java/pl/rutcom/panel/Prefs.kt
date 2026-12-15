@@ -15,6 +15,11 @@ class Prefs(ctx: Context) {
         get() = sp.getString("local_url", "http://10.148.88.13")!!
         set(v) = sp.edit().putString("local_url", v.trim().trimEnd('/')).apply()
 
+    /** Skąd jest adres lokalny: "vpn" (odczyt z panelu), "siec" (znaleziony w Wi-Fi), "reczny", "" (domyślny). */
+    var localSource: String
+        get() = sp.getString("local_src", "")!!
+        set(v) = sp.edit().putString("local_src", v).apply()
+
     /** Adres panelu w tunelu WireGuard. */
     var vpnUrl: String
         get() = sp.getString("vpn_url", "http://10.10.10.2")!!

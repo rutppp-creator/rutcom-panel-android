@@ -79,10 +79,21 @@ fun ScreenSettings(conn: Connection, onScanQr: () -> Unit) {
         Spacer(Modifier.height(4.dp))
         Box(Modifier.clickable { urlsOpen = true }) {
             Column {
-                KV("W kamperze (Wi-Fi)", p.localUrl.removePrefix("http://"))
+                KV("W kamperze (Wi-Fi)", conn.localAddr.removePrefix("http://"))
+                Text(when (conn.localSource) {
+                    "panel" -> "adres podany przez panel"
+                    "siec" -> "znaleziony w sieci Wi-Fi"
+                    "reczny" -> "wpisany ręcznie"
+                    else -> "adres domyślny"
+                }, color = C.grey, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 KV("Zdalnie (WireGuard)", p.vpnUrl.removePrefix("http://"))
             }
         }
+        Spacer(Modifier.height(6.dp))
+        Btn(if (conn.searching) "Szukam panelu…" else "Szukaj panelu w Wi-Fi", Modifier.fillMaxWidth(), height = 40.dp,
+            enabled = !conn.searching, icon = I.WIFI, iconColor = C.blue) { conn.searchNow() }
+        conn.searchResult?.let { Text(it, color = C.grey, fontSize = 12.sp) }
+        Spacer(Modifier.height(4.dp))
         val wgOk = p.wgConfig.isNotBlank()
         KV("Tunel", when {
             !wgOk -> "brak kluczy"
@@ -193,7 +204,7 @@ private fun UrlsDialog(conn: Connection, onClose: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Btn("Zapisz", Modifier.fillMaxWidth(), selected = true) {
                 fun norm(s: String) = s.trim().let { if (it.startsWith("http")) it else "http://$it" }
-                conn.prefs.localUrl = norm(local); conn.prefs.vpnUrl = norm(vpn); conn.reconfigure(); onClose()
+                conn.setManualUrls(norm(local), norm(vpn)); onClose()
             }
         }
     }
