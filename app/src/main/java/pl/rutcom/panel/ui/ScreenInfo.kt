@@ -152,7 +152,7 @@ private fun WaterTile(c: PanelClient, onClick: () -> Unit) {
     Tile(I.WATER_T, C.red, "Woda", onClick, link = (if (link) I.LINKV else I.LINKV_OFF) to (if (link) C.green else C.dim)) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(fmt(c.num(E.T_WATER), 1, "°C"), color = C.text, fontSize = 40.sp, fontWeight = FontWeight.Bold,
+                Text(fmt(c.num(E.T_WATER), 1, "°C"), color = C.text, fontSize = 36.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 val (bTxt, _) = modeState(c.text("select/" + E.BOIL_MODE), c.bool(E.BOIL_RUN))
                 val bMode = c.text("select/" + E.BOIL_MODE)
