@@ -37,6 +37,7 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
 
     private lateinit var conn: Connection
+    private lateinit var weather: Weather
 
     private val vpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) conn.vpnPermissionGranted()
@@ -58,18 +59,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         conn = Connection(applicationContext, lifecycleScope)
+        weather = Weather(applicationContext, lifecycleScope, conn.client)
         setContent {
             val d = androidx.compose.ui.platform.LocalDensity.current
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, 1f)) {
-                App(conn, ::askVpn, ::scanQr, ::exitApp)
+                App(conn, weather, ::askVpn, ::scanQr, ::exitApp)
             }
         }
     }
 
-    override fun onStart() { super.onStart(); conn.start() }
+    override fun onStart() { super.onStart(); conn.start(); weather.start() }
 
     override fun onStop() {
         super.onStop()
+        weather.stop()
         conn.stop(tunnelDown = conn.prefs.tunnelDownOnClose)
     }
 
@@ -86,40 +89,40 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class Tab(val icon: Int, val label: String)
-private val TABS = listOf(
-    Tab(I.INFO, "Info"), Tab(I.HEAT, "Ogrzew."), Tab(I.POWER, "Zasilanie"), Tab(I.WATER, "Woda"),
-    Tab(I.RV, "Poziom"), Tab(I.GPS, "GPS"), Tab(I.COG, "Ustaw.")
-)
+/** Zakładki jak w panelu: tylko Informacje, GPS i Ustawienia; pozostałe ekrany otwierane z kafli Informacji. */
+private val TABS = listOf(I.INFO to S.INFO, I.GPS to S.GPS, I.COG to S.SETTINGS)
 
 @Composable
-fun App(conn: Connection, askVpn: () -> Unit, scanQr: () -> Unit, exit: () -> Unit) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+fun App(conn: Connection, weather: Weather, askVpn: () -> Unit, scanQr: () -> Unit, exit: () -> Unit) {
+    var screen by rememberSaveable { mutableIntStateOf(S.INFO) }
+    // systemowe "Wstecz" na każdym ekranie poza Informacjami wraca do Informacji
+    androidx.activity.compose.BackHandler(enabled = screen != S.INFO) { screen = S.INFO }
     Column(Modifier.fillMaxSize().background(C.bg).systemBarsPadding()) {
         Header(conn, exit)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            val showLost = !conn.connected && tab != 6
+            val showLost = !conn.connected && screen != S.SETTINGS && screen != S.FORECAST
             if (showLost) {
-                NoConnection(conn, askVpn) { tab = 6 }
-            } else {
+                NoConnection(conn, askVpn) { screen = S.SETTINGS }
+            } else key(screen) {
                 val scroll = rememberScrollState()
-                val mod = if (tab == 5) Modifier else Modifier.verticalScroll(scroll)
+                val mod = if (screen == S.GPS) Modifier else Modifier.verticalScroll(scroll)
                 Column(mod.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val c = conn.client
-                    when (tab) {
-                        0 -> ScreenInfo(c)
-                        1 -> ScreenHeat(c)
-                        2 -> ScreenPower(c)
-                        3 -> ScreenWater(c)
-                        4 -> ScreenLevel(c)
-                        5 -> ScreenGps(c)
+                    when (screen) {
+                        S.INFO -> ScreenInfo(c, weather) { screen = it }
+                        S.HEAT -> ScreenHeat(c)
+                        S.POWER -> ScreenPower(c)
+                        S.WATER -> ScreenWater(c)
+                        S.LEVEL -> ScreenLevel(c)
+                        S.GPS -> ScreenGps(c)
+                        S.FORECAST -> ScreenForecast(weather)
                         else -> ScreenSettings(conn, scanQr)
                     }
                     Spacer(Modifier.height(6.dp))
                 }
             }
         }
-        TabBar(tab) { tab = it }
+        TabBar(screen) { screen = it }
     }
 }
 
@@ -175,15 +178,29 @@ private fun Header(conn: Connection, exit: () -> Unit) {
 }
 
 @Composable
-private fun TabBar(sel: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(84.dp).background(C.tabBg)) {
-        TABS.forEachIndexed { i, t ->
-            val on = i == sel
-            val col = if (on) C.blue else C.grey
-            Box(Modifier.weight(1f).fillMaxHeight().clickable { onSelect(i) }) {
+private fun TabBar(screen: Int, onSelect: (Int) -> Unit) {
+    // ekrany otwierane z kafli: po lewej "Zamknij · wróć do Informacji", podświetlone Informacje
+    val sub = TABS.none { it.second == screen }
+    val sel = if (sub) S.INFO else screen
+    Row(Modifier.fillMaxWidth().height(84.dp).background(C.tabBg), verticalAlignment = Alignment.CenterVertically) {
+        if (sub) {
+            Row(
+                Modifier.weight(1f).padding(start = 10.dp, end = 8.dp).height(60.dp).clip(RoundedCornerShape(12.dp))
+                    .background(C.card).clickable { onSelect(S.INFO) },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
+            ) {
+                Mdi(I.CLOSE, C.text, 24.sp)
+                Text("  Zamknij", color = C.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(" · wróć", color = C.grey, fontSize = 13.sp)
+            }
+            Box(Modifier.width(1.dp).height(60.dp).background(C.border))
+        }
+        TABS.forEach { (icon, id) ->
+            val on = id == sel
+            Box(Modifier.then(if (sub) Modifier.width(66.dp) else Modifier.weight(1f)).fillMaxHeight().clickable { onSelect(id) }) {
                 if (on) Box(Modifier.align(Alignment.TopCenter).padding(horizontal = 6.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(C.blue))
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Mdi(t.icon, col, 44.sp)
+                    Mdi(icon, if (on) C.blue else C.grey, 44.sp)
                 }
             }
         }

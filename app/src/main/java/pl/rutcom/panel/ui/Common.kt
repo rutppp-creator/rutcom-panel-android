@@ -76,6 +76,7 @@ object I {
     const val BRIGHT = 0xF00DF; const val TIMER = 0xF051B; const val RESTART = 0xF0709; const val QR = 0xF0432
     const val VPN = 0xF0582; const val WIFI = 0xF05A9; const val NO_LINK = 0xF0B5A; const val KEY = 0xF0306
     const val CLOSE = 0xF0156; const val POWER_OFF = 0xF0425
+    const val CLOUD = 0xF015F; const val LINKV = 0xF0339; const val LINKV_OFF = 0xF033A; const val WATER_T = 0xF1A85
     const val LOCK = 0xF033E; const val LOCK_OPEN = 0xF0FC6; const val BATT_PLUS = 0xF010C
 }
 
