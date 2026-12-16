@@ -61,10 +61,10 @@ private fun TempTile(icon: Int, iconColor: Color, title: String, temp: Double?, 
     Tile(icon, iconColor, title, onClick) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             // oba kafle (Na zewnątrz, Wewnątrz) mają identyczny układ: ta sama czcionka i szerokość pól po prawej
-            Text(fmt(temp, 1, "°C"), color = C.text, fontSize = 36.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+            Text(fmt(temp, 1, "°C"), color = C.text, fontSize = 32.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                 modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(Modifier.width(8.dp))
-            Column(Modifier.width(150.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.width(136.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 rows.forEach { r -> HBar(Modifier.fillMaxWidth().height(32.dp), r) }
             }
         }
@@ -151,39 +151,32 @@ private fun WaterTile(c: PanelClient, onClick: () -> Unit) {
     Tile(I.WATER_T, C.red, "Woda", onClick, link = (if (link) I.LINKV else I.LINKV_OFF) to (if (link) C.green else C.dim)) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(fmt(c.num(E.T_WATER), 1, "°C"), color = C.text, fontSize = 36.sp, fontWeight = FontWeight.Bold,
+                Text(fmt(c.num(E.T_WATER), 1, "°C"), color = C.text, fontSize = 32.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                     modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 val (bTxt, _) = modeState(c.text("select/" + E.BOIL_MODE), c.bool(E.BOIL_RUN))
                 val bMode = c.text("select/" + E.BOIL_MODE)
-                HBar(Modifier.fillMaxWidth()) {
-                    Spacer(Modifier.weight(1f))
-                    Mdi(I.BOILER, C.red, 20.sp); Text("  Bojler  ", color = C.text, fontSize = 15.sp)
+                Bar2(I.BOILER, C.red, {
+                    Text("Bojler", color = C.text, fontSize = 15.sp)
+                    Spacer(Modifier.width(6.dp))
                     Dot(if (c.bool(E.BOIL_RUN) == true) C.red else C.dim, 8.dp)
-                    Text("  " + (if (bMode == "Termostat") "termostat" else bTxt.replace("wyłączone", "wyłączony").replace("załączone", "załączony")),
-                        color = when (bMode) { "Termostat" -> C.orange; "Włącz" -> C.red; else -> C.grey }, fontSize = 15.sp)
-                    Spacer(Modifier.weight(1f))
-                }
+                }, if (bMode == "Termostat") "termostat" else bTxt.replace("wyłączone", "wyłączony").replace("załączone", "załączony"),
+                    when (bMode) { "Termostat" -> C.orange; "Włącz" -> C.red; else -> C.grey }, false)
                 val st = c.text(E.DRAIN_STATE)
-                HBar(Modifier.fillMaxWidth()) {
-                    Spacer(Modifier.weight(1f))
-                    Mdi(I.VALVE, C.brown, 20.sp)
-                    val (t, col) = when {
-                        !link -> "brak połączenia" to C.grey
-                        st == null -> (if (c.bool("switch/" + E.DRAIN) == true) "zawór otwarty" else "zawór zamknięty").let { it to (if (it.endsWith("otwarty")) C.red else C.green) }
-                        st.startsWith("Tryb ręczny") -> ("ręcznie · " + st.substringAfter("zawór ", "").ifEmpty { "?" }) to Color(0xFFFFD400)
-                        st.startsWith("Otwieram") || st.startsWith("Zamykam") -> st to Color(0xFFFFD400)
-                        st.contains("otwarty") -> "zawór otwarty" to C.red
-                        st.contains("zamknięty") -> "zawór zamknięty" to C.green
-                        else -> st to Color(0xFFFFD400)
-                    }
-                    Text("  $t", color = col, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
-                    Spacer(Modifier.weight(1f))
+                val (t, col) = when {
+                    !link -> "brak połączenia" to C.grey
+                    st == null -> (if (c.bool("switch/" + E.DRAIN) == true) "otwarty" else "zamknięty").let { it to (if (it == "otwarty") C.red else C.green) }
+                    st.startsWith("Tryb ręczny") -> ("ręcznie · " + st.substringAfter("zawór ", "").ifEmpty { "?" }) to Color(0xFFFFD400)
+                    st.startsWith("Otwieram") || st.startsWith("Zamykam") -> st to Color(0xFFFFD400)
+                    st.contains("otwarty") -> "otwarty" to C.red
+                    st.contains("zamknięty") -> "zamknięty" to C.green
+                    else -> st to Color(0xFFFFD400)
                 }
+                Bar2(I.VALVE, C.brown, { Text("Zawór", color = C.text, fontSize = 15.sp) }, t, col, true)
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
             listOf(Triple("czysta", E.FRESH, C.water), Triple("szara", E.GREY, C.brown)).forEach { (n, k, col) ->
                 val v = if (link) c.num(k) else null
-                Column(Modifier.padding(start = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.padding(start = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     MiniTank(v, col)
                     Text(v?.let { "${it.toInt()}%" } ?: "--%", color = C.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Text(n, color = C.grey, fontSize = 12.sp)
@@ -193,9 +186,24 @@ private fun WaterTile(c: PanelClient, onClick: () -> Unit) {
     }
 }
 
+/** Pasek w kaflu Woda: ikona + 2 linie (nazwa / stan); Bojler i Zawór mają jednakową wysokość. */
+@Composable
+private fun Bar2(icon: Int, iconColor: Color, line1: @Composable RowScope.() -> Unit, line2: String, line2Color: Color, bold: Boolean) {
+    Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(10.dp)).background(HB).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Mdi(icon, iconColor, 24.sp)
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically, content = line1)
+            Text(line2, color = line2Color, fontSize = 15.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1, softWrap = false)
+        }
+    }
+}
+
 @Composable
 private fun MiniTank(percent: Double?, color: Color) {
-    Box(Modifier.width(56.dp).height(96.dp).clip(RoundedCornerShape(9.dp)).background(C.tankBg)
+    Box(Modifier.width(48.dp).height(96.dp).clip(RoundedCornerShape(9.dp)).background(C.tankBg)
         .border(3.dp, C.tankBorder, RoundedCornerShape(9.dp)).padding(5.dp), contentAlignment = Alignment.BottomCenter) {
         val f = ((percent ?: 0.0) / 100.0).coerceIn(0.0, 1.0).toFloat()
         if (f > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(f).clip(RoundedCornerShape(5.dp)).background(color))
