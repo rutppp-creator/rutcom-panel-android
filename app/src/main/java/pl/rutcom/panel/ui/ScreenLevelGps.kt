@@ -119,7 +119,7 @@ fun ScreenGps(c: PanelClient) {
     var map by remember { mutableStateOf<MapView?>(null) }
     var centeredOnce by remember { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, C.border, RoundedCornerShape(14.dp))) {
+    Box(Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, C.border, RoundedCornerShape(14.dp))) {
         AndroidView(factory = { context ->
             Configuration.getInstance().userAgentValue = context.packageName
             MapView(context).apply {
@@ -167,12 +167,38 @@ fun ScreenGps(c: PanelClient) {
             if (has) map?.controller?.animateTo(GeoPoint(lat!!, lon!!))
         }
         Btn("Google Maps", Modifier.weight(1f), bg = Color(0xFF1F5F6A), enabled = has) {
-            if (has) runCatching {
-                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lon?q=$lat,$lon(Kamper)")))
+            if (has) runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(mapsUrl(lat!!, lon!!)))) }
+        }
+    }
+    // link do Map Google z pozycją kampera: dotknij = otwórz, przyciski = kopiuj / wyślij
+    if (has) {
+        val url = mapsUrl(lat!!, lon!!)
+        Card(pad = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Mdi(I.MARKER, C.red, 18.sp)
+                Text("  Link do Map Google", color = C.grey, fontSize = 14.sp)
+            }
+            Text(url, color = C.blue, fontSize = 15.sp, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                modifier = Modifier.padding(vertical = 6.dp).clickable { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Btn("Kopiuj link", Modifier.weight(1f), height = 40.dp) {
+                    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                    cm?.setPrimaryClip(android.content.ClipData.newPlainText("Kamper", url))
+                    android.widget.Toast.makeText(ctx, "Skopiowano link", android.widget.Toast.LENGTH_SHORT).show()
+                }
+                Btn("Wyślij link", Modifier.weight(1f), height = 40.dp) {
+                    runCatching {
+                        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, "Kamper: $url"), "Wyślij pozycję kampera"))
+                    }
+                }
             }
         }
     }
 }
+
+/** Link do Map Google z pinezką w pozycji kampera (działa w aplikacji Mapy i w przeglądarce). */
+fun mapsUrl(lat: Double, lon: Double) = String.format(Locale.US, "https://www.google.com/maps/search/?api=1&query=%.6f,%.6f", lat, lon)
 
 @Composable
 private fun GpsItem(icon: Int, color: Color, label: String, value: String?, modifier: Modifier) {

@@ -59,9 +59,14 @@ private fun HBar(modifier: Modifier = Modifier, content: @Composable RowScope.()
 private fun TempTile(icon: Int, iconColor: Color, title: String, temp: Double?, onClick: () -> Unit, rows: List<@Composable RowScope.() -> Unit>) {
     Tile(icon, iconColor, title, onClick) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(fmt(temp, 1, "°C"), color = C.text, fontSize = 40.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
-                modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            Column(Modifier.width(158.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // temperatura zmniejsza się, gdy się nie mieści (np. -12.5°C na wąskim telefonie)
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val size = (maxWidth.value / 4.4f).coerceIn(24f, 40f).sp
+                Text(fmt(temp, 1, "°C"), color = C.text, fontSize = size, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                    modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 rows.forEach { r -> HBar(Modifier.fillMaxWidth(), r) }
             }
         }
