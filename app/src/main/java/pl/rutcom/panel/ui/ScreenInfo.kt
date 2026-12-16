@@ -56,7 +56,8 @@ private fun HBar(modifier: Modifier = Modifier, content: @Composable RowScope.()
 
 /** Temperatura po lewej, dodatkowe informacje po prawej, jedna pod drugą. */
 @Composable
-private fun TempTile(icon: Int, iconColor: Color, title: String, temp: Double?, onClick: () -> Unit, rows: List<@Composable RowScope.() -> Unit>) {
+private fun TempTile(icon: Int, iconColor: Color, title: String, temp: Double?, onClick: () -> Unit, rows: List<@Composable RowScope.() -> Unit>,
+                     extra: @Composable ColumnScope.() -> Unit = {}) {
     Tile(icon, iconColor, title, onClick) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             // oba kafle (Na zewnątrz, Wewnątrz) mają identyczny układ: ta sama czcionka i szerokość pól po prawej
@@ -67,6 +68,7 @@ private fun TempTile(icon: Int, iconColor: Color, title: String, temp: Double?, 
                 rows.forEach { r -> HBar(Modifier.fillMaxWidth().height(32.dp), r) }
             }
         }
+        extra()
     }
 }
 
@@ -102,26 +104,24 @@ fun ScreenInfo(c: PanelClient, w: Weather, open: (Int) -> Unit) {
             Text(" ${c.num(E.PRESSURE)?.toInt() ?: "—"}", color = C.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(" hPa", color = C.grey, fontSize = 14.sp)
         }
-    ))
-
-    // ---- Ogrzewanie + Webasto (jedno pod drugim) ----
-    Card(pad = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+    )) {
+        // Ogrzewanie i Webasto w tym samym kaflu (cały kafel otwiera ekran Ogrzewania)
+        Spacer(Modifier.height(10.dp)); Divider()
         val hMode = c.text("select/" + E.HEAT_MODE)
         val hRun = c.bool(E.HEAT_RUN) == true
-        Row(Modifier.fillMaxWidth().clickable { open(S.HEAT) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Mdi(I.HEAT, C.amber, 28.sp)
             Text("  Ogrzewanie  ", color = C.text, fontSize = 17.sp)
             Dot(if (hRun) C.red else C.dim)
             Spacer(Modifier.weight(1f))
             val mc = when (hMode) { "Wyłącz", null -> C.dim; "Włącz" -> C.red; else -> C.orange }
             Text(when (hMode) { "Wyłącz" -> "wyłączone"; "Włącz" -> "załączone"; null -> "—"; else -> hMode.lowercase() }, color = mc, fontSize = 15.sp)
-            Mdi(I.CHEVRON, C.blue, 22.sp)
         }
         Divider()
         val wState = c.text(E.WEB_STATE)
         val wLink = c.bool(E.WEB_LINK) == true
         val wMount = c.bool("switch/" + E.WEB_MOUNTAIN) == true
-        Row(Modifier.fillMaxWidth().clickable { open(S.HEAT) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Mdi(I.FAN, C.fanOrange, 28.sp)
             Text("  Webasto ", color = C.text, fontSize = 17.sp)
             if (wMount) Mdi(I.MOUNTAIN, C.blue, 18.sp)
@@ -134,7 +134,6 @@ fun ScreenInfo(c: PanelClient, w: Weather, open: (Int) -> Unit) {
                 if (wState == "załączone" || wState == "rozruch")
                     c.num("number/" + E.WEB_LEVEL)?.let { Text(" · moc ${it.toInt()}", color = C.text, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
             }
-            Mdi(I.CHEVRON, C.blue, 22.sp)
         }
     }
 
