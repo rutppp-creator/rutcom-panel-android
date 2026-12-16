@@ -195,7 +195,7 @@ private fun WaterTile(c: PanelClient, onClick: () -> Unit) {
 
 @Composable
 private fun MiniTank(percent: Double?, color: Color) {
-    Box(Modifier.width(40.dp).height(96.dp).clip(RoundedCornerShape(9.dp)).background(C.tankBg)
+    Box(Modifier.width(56.dp).height(96.dp).clip(RoundedCornerShape(9.dp)).background(C.tankBg)
         .border(3.dp, C.tankBorder, RoundedCornerShape(9.dp)).padding(5.dp), contentAlignment = Alignment.BottomCenter) {
         val f = ((percent ?: 0.0) / 100.0).coerceIn(0.0, 1.0).toFloat()
         if (f > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(f).clip(RoundedCornerShape(5.dp)).background(color))
