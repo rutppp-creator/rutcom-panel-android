@@ -191,7 +191,6 @@ private fun TabBar(screen: Int, onSelect: (Int) -> Unit) {
             ) {
                 Mdi(I.CLOSE, C.text, 24.sp)
                 Text("  Zamknij", color = C.text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text(" · wróć", color = C.grey, fontSize = 13.sp)
             }
             Box(Modifier.width(1.dp).height(60.dp).background(C.border))
         }

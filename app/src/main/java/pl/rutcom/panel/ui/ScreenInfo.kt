@@ -59,15 +59,12 @@ private fun HBar(modifier: Modifier = Modifier, content: @Composable RowScope.()
 private fun TempTile(icon: Int, iconColor: Color, title: String, temp: Double?, onClick: () -> Unit, rows: List<@Composable RowScope.() -> Unit>) {
     Tile(icon, iconColor, title, onClick) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            // temperatura zmniejsza się, gdy się nie mieści (np. -12.5°C na wąskim telefonie)
-            BoxWithConstraints(Modifier.weight(1f)) {
-                val size = (maxWidth.value / 4.4f).coerceIn(24f, 40f).sp
-                Text(fmt(temp, 1, "°C"), color = C.text, fontSize = size, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
-                    modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
+            // oba kafle (Na zewnątrz, Wewnątrz) mają identyczny układ: ta sama czcionka i szerokość pól po prawej
+            Text(fmt(temp, 1, "°C"), color = C.text, fontSize = 36.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Spacer(Modifier.width(8.dp))
-            Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                rows.forEach { r -> HBar(Modifier.fillMaxWidth(), r) }
+            Column(Modifier.width(150.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                rows.forEach { r -> HBar(Modifier.fillMaxWidth().height(32.dp), r) }
             }
         }
     }
@@ -80,7 +77,7 @@ fun ScreenInfo(c: PanelClient, w: Weather, open: (Int) -> Unit) {
     TempTile(I.THERMO, C.blue, "Na zewnątrz", c.num(E.T_OUT), { open(S.FORECAST) }, listOf<@Composable RowScope.() -> Unit>(
         {
             if (today != null) {
-                WxIcon(today.code, true, 24.dp, w.failed)
+                WxIcon(today.code, true, 22.dp, w.failed)
                 Text(" dziś ", color = C.grey, fontSize = 14.sp)
                 Text("${today.tmax.roundToInt()}°", color = if (w.failed) C.grey else tempColor(today.tmax), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Text(" / ", color = C.grey, fontSize = 14.sp)
